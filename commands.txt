@@ -9,3 +9,5 @@ dbt build  // Run everything start to end
 dbt docs generate 
  dbt docs serve
 
+
+docker compose up -d
