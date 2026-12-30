@@ -1,0 +1,10 @@
+version; 2
+
+sources:
+  - name: ai
+    database: DINEFLOW
+    schema: AI
+    description: "LLM-enriched tables produced by the AI models in the DineFlow AI Data Platform."
+    tables:
+      - name: review_enriched
+        description: "Per-review sentiment + topic + key issues extracted from the review text using LLMs."
