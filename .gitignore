@@ -1,13 +1,66 @@
-.venv
-
-logs
-.gitkeep
-.vscode
-airflow/dags/__pycache__/dineflow_batch.cpython-312.pyc
-
+# ---------------------------------------------------------------
 # Secrets
-.env
+# ---------------------------------------------------------------
+# airflow/.env and ai/.env are committed on purpose, with BLANK credentials.
+# Any other env file, key or credentials file stays out of Git.
+.env.*
 *.p8
+*.pem
+*.key
+*.pub
+credentials.json
+.aws/
+.streamlit/secrets.toml
 
-# OS files
+# ---------------------------------------------------------------
+# Python
+# ---------------------------------------------------------------
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# ---------------------------------------------------------------
+# dbt
+# ---------------------------------------------------------------
+dineflow/target/
+dineflow/dbt_packages/
+dineflow/.user.yml
+
+# ---------------------------------------------------------------
+# Logs (Airflow, dbt)
+# ---------------------------------------------------------------
+logs/
+*.log
+
+# ---------------------------------------------------------------
+# Local data (raw files live in S3)
+# ---------------------------------------------------------------
+*.parquet
+/data/
+
+# ---------------------------------------------------------------
+# Docker
+# ---------------------------------------------------------------
+docker-compose.override.yml
+docker-compose.override.yaml
+
+# ---------------------------------------------------------------
+# Editors, tools and OS files
+# ---------------------------------------------------------------
+.vscode/
+.idea/
+*.swp
+.claude/worktrees/
+.claude/settings.local.json
 .DS_Store
+.gitkeep
