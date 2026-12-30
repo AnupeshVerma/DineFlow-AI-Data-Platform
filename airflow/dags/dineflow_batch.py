@@ -1,10 +1,15 @@
-from datetime import datetime
+import os
+from datetime import datetime, timedelta
+
 from airflow import DAG
 from airflow.providers.common.sql.operators.sql import SQLExecuteQueryOperator
 from airflow.providers.standard.operators.bash import BashOperator
 
 DBT = "/opt/airflow/dbt_venv/bin/dbt"
 DBT_PROJECT = "/opt/airflow/dbt/dineflow"
+
+# postgres (local) or snowflake
+DB_TARGET = os.getenv("DB_TARGET", "postgres")
 
 COPY_RAW = [
     "USE WAREHOUSE DINEFLOW_WH",
@@ -22,17 +27,26 @@ with DAG(
     start_date=datetime(2024, 1, 1),
     schedule="@daily",
     catchup=False,
+    max_active_runs=1,      # two runs at once would write to the same tables
     tags=["dineflow", "batch", "dbt"],
     doc_md=__doc__
 ) as dag:
 
-    reload_raw = SQLExecuteQueryOperator(
-        task_id = "reload_raw",
-        conn_id = "snowflake_default",
-        sql = COPY_RAW,
-        split_statements = True,
-        autocommit = True
-    )
+    if DB_TARGET == "snowflake":
+        reload_raw = SQLExecuteQueryOperator(
+            task_id = "reload_raw",
+            conn_id = "snowflake_default",
+            sql = COPY_RAW,
+            split_statements = True,
+            autocommit = True
+        )
+    else:
+        reload_raw = BashOperator(
+            task_id = "reload_raw",
+            bash_command = "python /opt/airflow/postgres/load_raw.py",
+            retries = 2,
+            retry_delay = timedelta(minutes=1)
+        )
 
     dbt_build_code = BashOperator(
         task_id = "dbt_build_code",

@@ -4,7 +4,7 @@ SELECT
     r.city,
     r.cuisine,
     COUNT(*) AS orders,
-    SUM(IFF(f.is_delivered, f.sales_amount, 0)) AS revenue,
+    SUM(CASE WHEN f.is_delivered THEN f.sales_amount ELSE 0 END) AS revenue,
     ROUND(AVG(f.customer_rating), 2) AS avg_customer_rating,
     ROUND(AVG(f.delivery_time_min), 1) AS avg_delivery_min
 FROM {{ ref('fct_orders') }} AS f

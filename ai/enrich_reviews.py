@@ -1,8 +1,8 @@
-import os
 import json
-import snowflake.connector
 from openai import OpenAI
 from dotenv import load_dotenv
+
+from db import DB_TARGET, get_connection
 
 load_dotenv()
 
@@ -31,27 +31,18 @@ Reply as JSON in this exact format:
 }}
 """
 
-def get_connection():
-    return snowflake.connector.connect(
-        user = os.getenv("SNOWFLAKE_USER"),
-        password = os.getenv("SNOWFLAKE_PASSWORD"),
-        account = os.getenv("SNOWFLAKE_ACCOUNT"),
-        warehouse = os.getenv("SNOWFLAKE_WAREHOUSE"),
-        database = os.getenv("SNOWFLAKE_DATABASE"),
-        schema = os.getenv("SNOWFLAKE_SCHEMA")
-    )
-
 def create_output_table(cursor):
-    cursor.execute("CREATE SCHEMA IF NOT EXISTS DINEFLOW.AI")
-    cursor.execute("""
+    cursor.execute("CREATE SCHEMA IF NOT EXISTS AI")
+    timestamp_type = "TIMESTAMP_LTZ" if DB_TARGET == "snowflake" else "TIMESTAMPTZ"
+    cursor.execute(f"""
         CREATE TABLE IF NOT EXISTS DINEFLOW.AI.REVIEW_ENRICHED (
-            REVIEW_ID STRING,
-            SENTIMENT_LABEL STRING,
+            REVIEW_ID BIGINT,
+            SENTIMENT_LABEL VARCHAR,
             SENTIMENT_SCORE FLOAT,
-            TOPIC STRING,
-            KEY_ISSUE STRING,
-            MODEL STRING,
-            ENRICHED_AT TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()
+            TOPIC VARCHAR,
+            KEY_ISSUE VARCHAR,
+            MODEL VARCHAR,
+            ENRICHED_AT {timestamp_type} DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
@@ -59,7 +50,7 @@ def get_reviews_to_enrich(cursor):
     cursor.execute(f"""
         SELECT 
             REVIEW_ID,
-            COMMENT,
+            COMMENT
         FROM DINEFLOW.RAW.REVIEWS
         WHERE REVIEW_ID NOT IN (SELECT REVIEW_ID FROM DINEFLOW.AI.REVIEW_ENRICHED)
         LIMIT {SAMPLE_N}
@@ -81,8 +72,8 @@ def classify_review(comment):
 
 
 def save_results(cursor, results):
-    """ Insert all the enriched rows into snowflake in one go """
-    print(f"Saving {len(results)} enriched reviews to Snowflake")
+    """ Insert all the enriched rows into the warehouse in one go """
+    print(f"Saving {len(results)} enriched reviews to {DB_TARGET}")
 
     cursor.executemany("""
         INSERT INTO DINEFLOW.AI.REVIEW_ENRICHED
@@ -121,7 +112,7 @@ def main():
             print(f"Error classifying review {review_id}: {e}")
 
     save_results(cursor, results)
-    print(f"Saved {len(results)} enriched reviews to Snowflake")
+    print(f"Saved {len(results)} enriched reviews to {DB_TARGET}")
     conn.commit()
     cursor.close()
     conn.close()

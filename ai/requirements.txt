@@ -1,0 +1,8 @@
+numpy
+openai
+pandas
+psycopg2-binary
+pyarrow
+python-dotenv
+snowflake-connector-python
+streamlit
