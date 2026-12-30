@@ -2,7 +2,7 @@
 
 Everyday commands, in the order you would normally use them. For first-time setup, see [INSTRUCTIONS.md](INSTRUCTIONS.md).
 
-Run each block from the project root.
+Run each block from the project root. Sections marked **PostgreSQL** need the `feature/local_setup` branch.
 
 ## 1. Python environment
 
@@ -30,7 +30,7 @@ docker compose down -v             # stop and DELETE the Postgres data and Airfl
 | Service | Address | Login |
 |---|---|---|
 | Airflow | http://localhost:8080 | `admin` / `admin` |
-| PostgreSQL | `localhost:5433`, database `dineflow` | `dineflow` / `dineflow` |
+| PostgreSQL (`feature/local_setup`) | `localhost:5433`, database `dineflow` | `dineflow` / `dineflow` |
 
 ## 3. Run the pipeline
 
@@ -55,7 +55,14 @@ python postgres/load_raw.py --force              # reload everything
 
 ## 5. dbt
 
-Uses the warehouse set in `DB_TARGET`, or PostgreSQL if it is not set.
+On `main`, dbt uses Snowflake. On `feature/local_setup`, it uses the warehouse set in `DB_TARGET`, or PostgreSQL if it is not set.
+
+For Snowflake, load the credentials first:
+
+```bash
+set -a; source airflow/.env; set +a
+export SNOWFLAKE_PRIVATE_KEY_FILE="$PWD/airflow/dags/rsa_key.p8"
+```
 
 ```bash
 source .venv/bin/activate
@@ -82,7 +89,7 @@ streamlit run ai/rag_chat.py       # chat with the reviews
 streamlit run ai/text_to_sql.py    # ask questions about the data
 ```
 
-## 7. Query the PostgreSQL warehouse
+## 7. Query the warehouse (PostgreSQL)
 
 ```bash
 cd airflow

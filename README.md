@@ -15,10 +15,19 @@
 ## Highlights
 
 - **Works at scale:** models 10 million orders and 23 million order items across 552 cities.
-- **Runs on two warehouses:** the same dbt models, Airflow DAG and AI apps run on Snowflake or PostgreSQL. One environment variable switches between them.
+- **Runs on two warehouses:** the same dbt models, Airflow DAG and AI apps run on Snowflake or PostgreSQL. On the local setup branch, one environment variable switches between them.
 - **Safe to re-run:** the PostgreSQL loader skips files it has already loaded, reloads files that changed, and never leaves a table half-loaded.
 - **Tested data:** 16 automated dbt tests check uniqueness, missing values, valid statuses and links between tables on every run.
 - **Three AI features:** review classification, a review chatbot (RAG) and natural-language querying (Text-to-SQL).
+
+## Branches
+
+| Branch | Warehouse | Use it to |
+|---|---|---|
+| `main` | Snowflake | Run the project on Snowflake |
+| `feature/local_setup` | PostgreSQL or Snowflake | Run everything locally in Docker, without a Snowflake account |
+
+The PostgreSQL features described below are on `feature/local_setup`.
 
 ## Architecture
 
@@ -96,12 +105,12 @@ Turns a question such as "Top 10 cities by GMV" into SQL, runs it on the marts, 
 
 ## Getting started
 
-You need Docker, and AWS credentials with read access to the source files.
+The quickest way to run the project is locally on PostgreSQL. You need Docker, AWS credentials with read access to the source files, and an OpenAI API key.
 
 ```bash
-git clone https://github.com/AnupeshVerma/DineFlow-AI-Data-Platform.git
+git clone -b feature/local_setup https://github.com/AnupeshVerma/DineFlow-AI-Data-Platform.git
 cd DineFlow-AI-Data-Platform/airflow
-# Add your AWS credentials to airflow/.env
+# Add your AWS credentials and OpenAI key to .env
 docker compose build
 docker compose up -d
 ```
@@ -117,7 +126,7 @@ Open http://localhost:8080, log in with `admin` / `admin`, and turn on the `dine
 ├── airflow/      Airflow DAG, Dockerfile and Docker Compose setup
 ├── ai/           Review enrichment, review chatbot and Text-to-SQL
 ├── dineflow/     dbt project: staging models, marts, tests and macros
-├── postgres/     S3 to PostgreSQL loader and raw table definitions
+├── postgres/     S3 to PostgreSQL loader and raw tables (feature/local_setup only)
 ├── snowflake/    Snowflake setup, S3 integration and load scripts
 └── docs/images/  Screenshots
 ```

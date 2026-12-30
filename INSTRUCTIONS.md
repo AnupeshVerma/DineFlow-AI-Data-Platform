@@ -2,12 +2,13 @@
 
 How to set up and run DineFlow from scratch. For an overview, see [README.md](README.md). For everyday commands, see [COMMANDS.md](COMMANDS.md).
 
-The project runs on either of two warehouses. The `DB_TARGET` variable picks which one:
+The project runs on either of two warehouses. Choose the branch to match:
 
-| `DB_TARGET` | Warehouse | Raw data loaded by |
-|---|---|---|
-| `postgres` (default) | Postgres in Docker | `postgres/load_raw.py` |
-| `snowflake` | Snowflake | `COPY INTO` from an S3 stage |
+| Warehouse | Branch | `DB_TARGET` | Raw data loaded by |
+|---|---|---|---|
+| Postgres in Docker | `feature/local_setup` | `postgres` (default) | `postgres/load_raw.py` |
+| Snowflake | `main` | Not used | `COPY INTO` from an S3 stage |
+| Snowflake | `feature/local_setup` | `snowflake` | `COPY INTO` from an S3 stage |
 
 The flow is the same for both: **S3 CSV files → raw tables → dbt staging → dbt marts → AI scripts**. Airflow runs the load and dbt steps.
 
@@ -44,6 +45,12 @@ s3://dineflow-ai-pipeline-ingestion/raw/
 ---
 
 ## 2. Run locally on Postgres
+
+Switch to the local setup branch:
+
+```bash
+git switch feature/local_setup
+```
 
 ### Step 1: Create read-only AWS access
 
@@ -130,6 +137,12 @@ python postgres/load_raw.py --force              # reload even if nothing change
 
 ## 3. Run on Snowflake
 
+Use the `main` branch:
+
+```bash
+git switch main
+```
+
 ### Step 1: Create the warehouse, database and role
 
 In a Snowflake worksheet, run `snowflake/01_setup.sql`.
@@ -188,7 +201,9 @@ ALTER USER <your_user> SET RSA_PUBLIC_KEY = '<public key>';
 
 ### Step 5: Fill in `airflow/.env`
 
-Set `DB_TARGET=snowflake`, `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_RSA_KEY_PASSPHRASE` (the passphrase from step 4). Also set `OPENAI_API_KEY`, which the review enrichment step uses.
+Set `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_RSA_KEY_PASSPHRASE` (the passphrase from step 4). Also set `OPENAI_API_KEY`, which the review enrichment step uses.
+
+On `feature/local_setup`, set `DB_TARGET=snowflake` as well.
 
 ### Step 6: Start and run
 
@@ -213,7 +228,7 @@ SELECT * FROM DINEFLOW.MARTS.MART_DAILY_CITY_REVENUE LIMIT 5;
 
 Run the pipeline first, because these read the tables it creates. These scripts send review text and questions to OpenAI, which charges for usage.
 
-1. In `ai/.env`, set `DB_TARGET` and `OPENAI_API_KEY`. For Snowflake, also set:
+1. In `ai/.env`, set `OPENAI_API_KEY`. On `feature/local_setup`, also set `DB_TARGET`. For Snowflake, also set:
 
 ```bash
 SNOWFLAKE_ACCOUNT=<account identifier>
@@ -258,6 +273,8 @@ Try "Top 10 cities by GMV" or "Cancel rate by payment method".
 ---
 
 ## 5. Switch between Postgres and Snowflake
+
+This works on the `feature/local_setup` branch, which supports both.
 
 1. Change `DB_TARGET` in `airflow/.env`, and in `ai/.env` if you use the AI scripts.
 2. Recreate the containers so they pick up the change:
