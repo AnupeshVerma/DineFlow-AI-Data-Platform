@@ -1,14 +1,15 @@
-import os
 import json
-import snowflake.connector
+import os
 from openai import OpenAI
 from dotenv import load_dotenv
+
+from db import get_connection
 
 load_dotenv()
 
 MODEL = "gpt-4o-mini"
 
-SAMPLE_N = 5
+SAMPLE_N = int(os.getenv("SAMPLE_N", 5))
 TOPICS = ["food quality", "delivery",  "pricing", "service", "packaging", "other"]
 
 client = OpenAI()
@@ -31,27 +32,17 @@ Reply as JSON in this exact format:
 }}
 """
 
-def get_connection():
-    return snowflake.connector.connect(
-        user = os.getenv("SNOWFLAKE_USER"),
-        password = os.getenv("SNOWFLAKE_PASSWORD"),
-        account = os.getenv("SNOWFLAKE_ACCOUNT"),
-        warehouse = os.getenv("SNOWFLAKE_WAREHOUSE"),
-        database = os.getenv("SNOWFLAKE_DATABASE"),
-        schema = os.getenv("SNOWFLAKE_SCHEMA")
-    )
-
 def create_output_table(cursor):
-    cursor.execute("CREATE SCHEMA IF NOT EXISTS DINEFLOW.AI")
+    cursor.execute("CREATE SCHEMA IF NOT EXISTS AI")
     cursor.execute("""
         CREATE TABLE IF NOT EXISTS DINEFLOW.AI.REVIEW_ENRICHED (
-            REVIEW_ID STRING,
-            SENTIMENT_LABEL STRING,
+            REVIEW_ID BIGINT,
+            SENTIMENT_LABEL VARCHAR,
             SENTIMENT_SCORE FLOAT,
-            TOPIC STRING,
-            KEY_ISSUE STRING,
-            MODEL STRING,
-            ENRICHED_AT TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP()
+            TOPIC VARCHAR,
+            KEY_ISSUE VARCHAR,
+            MODEL VARCHAR,
+            ENRICHED_AT TIMESTAMP_LTZ DEFAULT CURRENT_TIMESTAMP
         )
     """)
 
@@ -59,7 +50,7 @@ def get_reviews_to_enrich(cursor):
     cursor.execute(f"""
         SELECT 
             REVIEW_ID,
-            COMMENT,
+            COMMENT
         FROM DINEFLOW.RAW.REVIEWS
         WHERE REVIEW_ID NOT IN (SELECT REVIEW_ID FROM DINEFLOW.AI.REVIEW_ENRICHED)
         LIMIT {SAMPLE_N}
@@ -81,7 +72,7 @@ def classify_review(comment):
 
 
 def save_results(cursor, results):
-    """ Insert all the enriched rows into snowflake in one go """
+    """ Insert all the enriched rows into Snowflake in one go """
     print(f"Saving {len(results)} enriched reviews to Snowflake")
 
     cursor.executemany("""
@@ -119,6 +110,10 @@ def main():
             ))
         except Exception as e:
             print(f"Error classifying review {review_id}: {e}")
+
+    if not results:
+        # Fail loudly, so Airflow does not report success when nothing was labelled
+        raise SystemExit("All reviews failed, nothing was saved")
 
     save_results(cursor, results)
     print(f"Saved {len(results)} enriched reviews to Snowflake")

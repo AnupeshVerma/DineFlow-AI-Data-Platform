@@ -1,0 +1,15 @@
+# No secrets here: everything comes from environment variables (see airflow/.env).
+dineflow:
+  target: snowflake
+  outputs:
+    snowflake:
+      type: snowflake
+      account: "{{ env_var('SNOWFLAKE_ACCOUNT') }}"
+      user: "{{ env_var('SNOWFLAKE_USER') }}"
+      private_key_path: "{{ env_var('SNOWFLAKE_PRIVATE_KEY_FILE', '/opt/airflow/dags/rsa_key.p8') }}"
+      private_key_passphrase: "{{ env_var('SNOWFLAKE_RSA_KEY_PASSPHRASE') }}"
+      role: DBT_ROLE
+      warehouse: DINEFLOW_WH
+      database: DINEFLOW
+      schema: STAGING
+      threads: 8

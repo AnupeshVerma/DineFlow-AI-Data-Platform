@@ -2,9 +2,10 @@ import os
 import numpy as np
 import pandas as pd
 import streamlit as st
-import snowflake.connector
 from openai import OpenAI
 from dotenv import load_dotenv
+
+from db import get_connection
 
 load_dotenv()
 
@@ -17,14 +18,7 @@ CACHE_FILE = "review_embeddings.parquet"
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
 def read_reviews_from_snowflake():
-    conn = snowflake.connector.connect(
-        account=os.getenv("SNOWFLAKE_ACCOUNT"),
-        user=os.getenv("SNOWFLAKE_USER"),
-        password=os.getenv("SNOWFLAKE_PASSWORD"),
-        warehouse=os.getenv("SNOWFLAKE_WAREHOUSE"),
-        database=os.getenv("SNOWFLAKE_DATABASE"),
-        schema=os.getenv("SNOWFLAKE_SCHEMA")
-    )
+    conn = get_connection()
 
     query = f"""
         SELECT REVIEW_ID, CITY, RATING, COMMENT

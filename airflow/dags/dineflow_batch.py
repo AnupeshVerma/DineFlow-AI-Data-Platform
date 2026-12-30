@@ -22,6 +22,7 @@ with DAG(
     start_date=datetime(2024, 1, 1),
     schedule="@daily",
     catchup=False,
+    max_active_runs=1,      # two runs at once would write to the same tables
     tags=["dineflow", "batch", "dbt"],
     doc_md=__doc__
 ) as dag:
@@ -41,12 +42,12 @@ with DAG(
 
     enrich_reviews = BashOperator(
         task_id = "enrich_reviews",
-        bash_command = f"python /opt/airflow/ai/enrich_reviews.py"
+        bash_command = "python /opt/airflow/ai/enrich_reviews.py"
     )
 
     dbt_build_ai = BashOperator(
         task_id = "dbt_build_ai",
-        bash_command = f"{DBT} build --select tag:ai --project-dir {DBT_PROJECT}/ai --profiles-dir {DBT_PROJECT}"
+        bash_command = f"{DBT} build --select tag:ai --project-dir {DBT_PROJECT} --profiles-dir {DBT_PROJECT}"
     )
 
     reload_raw >> dbt_build_code >> enrich_reviews >> dbt_build_ai
