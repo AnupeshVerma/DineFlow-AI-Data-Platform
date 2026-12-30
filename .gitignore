@@ -2,3 +2,12 @@
 
 logs
 .gitkeep
+.vscode
+airflow/dags/__pycache__/dineflow_batch.cpython-312.pyc
+
+# Secrets
+.env
+*.p8
+
+# OS files
+.DS_Store
