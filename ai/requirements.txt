@@ -4,5 +4,5 @@ pandas
 psycopg2-binary
 pyarrow
 python-dotenv
-snowflake-connector-python
+snowflake-connector-python[pandas]
 streamlit
