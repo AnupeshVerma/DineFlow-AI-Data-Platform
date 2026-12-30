@@ -63,7 +63,7 @@ In AWS IAM, create a user with this policy, then create an access key for it:
 
 ### Step 2: Fill in `airflow/.env`
 
-Set `DB_TARGET=postgres`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` (the bucket's region). If you have the AWS CLI, check the access. You should see seven folders:
+Set `DB_TARGET=postgres`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY` and `AWS_DEFAULT_REGION` (the bucket's region). Also set `OPENAI_API_KEY`, which the review enrichment step uses. If you have the AWS CLI, check the access. You should see seven folders:
 
 ```bash
 (set -a; source airflow/.env; aws s3 ls s3://dineflow-ai-pipeline-ingestion/raw/)
@@ -85,9 +85,11 @@ The first build downloads a large image. `airflow-init` runs once and exits, whi
 1. Open http://localhost:8080 and log in with `admin` / `admin`.
 2. Turn on the `dineflow_batch` DAG. This starts a run by itself, and the DAG then runs daily. Use the trigger button for extra runs.
 
-It runs two tasks:
+It runs four tasks:
 - `reload_raw` loads the S3 files into Postgres. Files that are already loaded are skipped.
-- `dbt_build_code` builds the dbt models and runs their tests.
+- `dbt_build_code` builds the main dbt models and runs their tests.
+- `enrich_reviews` labels new reviews using OpenAI.
+- `dbt_build_ai` builds `mart_review_insight` from the labelled reviews.
 
 ### Step 5: Check the data
 
@@ -186,7 +188,7 @@ ALTER USER <your_user> SET RSA_PUBLIC_KEY = '<public key>';
 
 ### Step 5: Fill in `airflow/.env`
 
-Set `DB_TARGET=snowflake`, `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_RSA_KEY_PASSPHRASE` (the passphrase from step 4).
+Set `DB_TARGET=snowflake`, `SNOWFLAKE_ACCOUNT`, `SNOWFLAKE_USER` and `SNOWFLAKE_RSA_KEY_PASSPHRASE` (the passphrase from step 4). Also set `OPENAI_API_KEY`, which the review enrichment step uses.
 
 ### Step 6: Start and run
 
@@ -196,7 +198,7 @@ docker compose build
 docker compose up -d
 ```
 
-Open http://localhost:8080 (`admin` / `admin`), turn on `dineflow_batch`, which starts a run by itself. `reload_raw` runs `COPY INTO`, then `dbt_build_code` builds and tests the models.
+Open http://localhost:8080 (`admin` / `admin`), turn on `dineflow_batch`, which starts a run by itself. `reload_raw` runs `COPY INTO`, then the same three steps follow as in section 2.
 
 ### Step 7: Check the data
 
@@ -317,4 +319,5 @@ docker compose up -d
 | Port 8080 or 5433 is already in use | Stop the other program, or change the left-hand port in `airflow/docker-compose.yaml`. |
 | Postgres rejects the password after you changed `POSTGRES_PASSWORD` | The password is only set when the database is first created. Use the old one, or reset with `docker compose down -v`. |
 | AI scripts fail with `429` and a message about credits or quota | Add credit to your OpenAI API account. |
+| `enrich_reviews` fails with `401` | Set `OPENAI_API_KEY` in `airflow/.env`, then run `docker compose up -d` again. The key in `ai/.env` is only used outside Docker. |
 | A task fails | Open it in the Airflow UI and read its log, or run `docker compose logs scheduler`. |

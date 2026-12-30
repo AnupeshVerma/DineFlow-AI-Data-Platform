@@ -1,9 +1,9 @@
-version; 2
+version: 2
 
 sources:
   - name: ai
-    database: DINEFLOW
-    schema: AI
+    database: "{{ target.database }}"
+    schema: ai
     description: "LLM-enriched tables produced by the AI models in the DineFlow AI Data Platform."
     tables:
       - name: review_enriched
