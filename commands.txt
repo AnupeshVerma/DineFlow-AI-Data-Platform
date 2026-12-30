@@ -7,7 +7,7 @@ dbt run --select staging
 dbt test
 dbt build  // Run everything start to end
 dbt docs generate 
- dbt docs serve
+dbt docs serve
 
 
 docker compose up -d
