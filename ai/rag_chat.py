@@ -2,9 +2,10 @@ import os
 import numpy as np
 import pandas as pd
 import streamlit as st
-import snowflake.connector
 from openai import OpenAI
 from dotenv import load_dotenv
+
+from db import get_connection
 
 load_dotenv()
 
@@ -16,26 +17,22 @@ CACHE_FILE = "review_embeddings.parquet"
 
 client = OpenAI(api_key=os.getenv("OPENAI_API_KEY"))
 
-def read_reviews_from_snowflake():
-    conn = snowflake.connector.connect(
-        account=os.getenv("SNOWFLAKE_ACCOUNT"),
-        user=os.getenv("SNOWFLAKE_USER"),
-        password=os.getenv("SNOWFLAKE_PASSWORD"),
-        warehouse=os.getenv("SNOWFLAKE_WAREHOUSE"),
-        database=os.getenv("SNOWFLAKE_DATABASE"),
-        schema=os.getenv("SNOWFLAKE_SCHEMA")
-    )
+def read_reviews():
+    conn = get_connection()
+    cursor = conn.cursor()
 
     query = f"""
         SELECT REVIEW_ID, CITY, RATING, COMMENT
         FROM DINEFLOW.STAGING.STG_REVIEWS
-        SAMPLE ({NEW_REVIEWS} ROWS)
+        ORDER BY RANDOM()
+        LIMIT {NEW_REVIEWS}
     """
 
-    df = conn.cursor().execute(query).fetch_pandas_all()
+    cursor.execute(query)
+    columns = [col[0].lower() for col in cursor.description]
+    df = pd.DataFrame(cursor.fetchall(), columns=columns)
     conn.close()
 
-    df.columns = [col.lower() for col in df.columns]
     return df
 
 def embed(texts):
@@ -51,7 +48,7 @@ def load_reviews():
     if os.path.exists(CACHE_FILE):
         return pd.read_parquet(CACHE_FILE)
 
-    df = read_reviews_from_snowflake()
+    df = read_reviews()
     df['embedding'] = embed(df['comment'].tolist())
     df.to_parquet(CACHE_FILE)
     return df
